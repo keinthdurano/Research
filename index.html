@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="CitizenWatch — Real-time civic issue reporting and geospatial monitoring platform for citizens and LGU engineers." />
+  <title>CitizenWatch | Civic Issue Reporting Platform</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== SIDEBAR NAVIGATION ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-wrap">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M14 2L4 7V14C4 19.55 8.34 24.74 14 26C19.66 24.74 24 19.55 24 14V7L14 2Z" fill="url(#shieldGrad)" />
+            <circle cx="14" cy="13" r="3" fill="white" opacity="0.9"/>
+            <path d="M14 16C11.5 16 9 17.5 9 19.5V20H19V19.5C19 17.5 16.5 16 14 16Z" fill="white" opacity="0.9"/>
+            <defs>
+              <linearGradient id="shieldGrad" x1="4" y1="2" x2="24" y2="26" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#06b6d4"/>
+                <stop offset="1" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">CitizenWatch</span>
+          <span class="logo-sub">Civic Platform</span>
+        </div>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <i data-lucide="panel-left-close" size="18"></i>
+      </button>
+    </div>
+
+    <nav class="nav-menu">
+      <div class="nav-section-label">Main</div>
+      <a href="#" class="nav-item active" data-view="dashboard" id="nav-dashboard">
+        <i data-lucide="layout-dashboard" size="18"></i>
+        <span>Dashboard</span>
+        <div class="nav-indicator"></div>
+      </a>
+      <a href="#" class="nav-item" data-view="map" id="nav-map">
+        <i data-lucide="map-pin" size="18"></i>
+        <span>Live Map</span>
+        <div class="nav-badge" id="mapBadge">LIVE</div>
+      </a>
+      <a href="#" class="nav-item" data-view="report" id="nav-report">
+        <i data-lucide="plus-circle" size="18"></i>
+        <span>File Report</span>
+      </a>
+      <a href="#" class="nav-item" data-view="reports-list" id="nav-reports-list">
+        <i data-lucide="list" size="18"></i>
+        <span>All Reports</span>
+        <span class="nav-count" id="reportsCount">0</span>
+      </a>
+
+      <div class="nav-section-label" style="margin-top: 1rem;">LGU Tools</div>
+      <a href="#" class="nav-item" data-view="engineer" id="nav-engineer">
+        <i data-lucide="hard-hat" size="18"></i>
+        <span>Engineer View</span>
+      </a>
+      <a href="#" class="nav-item" data-view="analytics" id="nav-analytics">
+        <i data-lucide="bar-chart-2" size="18"></i>
+        <span>Analytics</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip" id="userChip">
+        <div class="user-avatar" id="userAvatar">C</div>
+        <div class="user-info">
+          <span class="user-name" id="userName">Citizen</span>
+          <span class="user-role" id="userRole">Reporting Mode</span>
+        </div>
+      </div>
+      <button class="role-toggle-btn" id="roleToggle" title="Switch Role">
+        <i data-lucide="repeat-2" size="15"></i>
+        <span>Switch Role</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main-content" id="mainContent">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn">
+          <i data-lucide="menu" size="20"></i>
+        </button>
+        <div class="page-title-wrap">
+          <h1 class="page-title" id="pageTitle">Dashboard</h1>
+          <div class="breadcrumb" id="breadcrumb">Overview</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <i data-lucide="search" size="16"></i>
+          <input type="text" placeholder="Search reports..." id="globalSearch" class="search-input" />
+        </div>
+        <div class="live-pulse-wrap">
+          <div class="pulse-dot"></div>
+          <span>Live</span>
+        </div>
+        <button class="notif-btn" id="notifBtn" aria-label="Notifications">
+          <i data-lucide="bell" size="18"></i>
+          <span class="notif-badge" id="notifBadge">3</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Notification Panel -->
+    <div class="notif-panel" id="notifPanel">
+      <div class="notif-header">
+        <span>Notifications</span>
+        <button class="notif-clear" id="notifClear">Clear all</button>
+      </div>
+      <div class="notif-list" id="notifList"></div>
+    </div>
+
+    <!-- ===== VIEWS ===== -->
+    <div class="view-container">
+
+      <!-- DASHBOARD VIEW -->
+      <section class="view active" id="view-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card stat-total" id="statTotal">
+            <div class="stat-icon"><i data-lucide="file-text" size="22"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statTotalVal">0</div>
+              <div class="stat-label">Total Reports</div>
+            </div>
+            <div class="stat-trend up">
+              <i data-lucide="trending-up" size="14"></i> <span>+12%</span>
+            </div>
+          </div>
+          <div class="stat-card stat-pending">
+            <div class="stat-icon"><i data-lucide="clock" size="22"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statPendingVal">0</div>
+              <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-trend neutral">
+              <i data-lucide="minus" size="14"></i> <span>No change</span>
+            </div>
+          </div>
+          <div class="stat-card stat-inprogress">
+            <div class="stat-icon"><i data-lucide="loader" size="22"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statProgressVal">0</div>
+              <div class="stat-label">In Progress</div>
+            </div>
+            <div class="stat-trend up">
+              <i data-lucide="trending-up" size="14"></i> <span>+5%</span>
+            </div>
+          </div>
+          <div class="stat-card stat-resolved">
+            <div class="stat-icon"><i data-lucide="check-circle-2" size="22"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statResolvedVal">0</div>
+              <div class="stat-label">Resolved</div>
+            </div>
+            <div class="stat-trend up">
+              <i data-lucide="trending-up" size="14"></i> <span>+8%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Mini Map Preview -->
+          <div class="card map-preview-card">
+            <div class="card-header">
+              <span class="card-title"><i data-lucide="map" size="16"></i> Live Issue Map</span>
+              <button class="card-action" data-view="map">View Full Map</button>
+            </div>
+            <div id="miniMap" class="mini-map-container"></div>
+          </div>
+
+          <!-- Recent Reports -->
+          <div class="card recent-card">
+            <div class="card-header">
+              <span class="card-title"><i data-lucide="clock" size="16"></i> Recent Reports</span>
+              <button class="card-action" data-view="reports-list">See All</button>
+            </div>
+            <div class="recent-list" id="recentList"></div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="card category-card">
+          <div class="card-header">
+            <span class="card-title"><i data-lucide="pie-chart" size="16"></i> Issue Categories</span>
+          </div>
+          <div class="category-bars" id="categoryBars"></div>
+        </div>
+      </section>
+
+      <!-- MAP VIEW -->
+      <section class="view" id="view-map">
+        <div class="map-controls-bar">
+          <div class="filter-chips" id="mapFilterChips">
+            <button class="chip active" data-filter="all">All Issues</button>
+            <button class="chip" data-filter="pending">Pending</button>
+            <button class="chip" data-filter="in-progress">In Progress</button>
+            <button class="chip" data-filter="resolved">Resolved</button>
+          </div>
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot pending-dot"></span>Pending</span>
+            <span class="legend-item"><span class="legend-dot progress-dot"></span>In Progress</span>
+            <span class="legend-item"><span class="legend-dot resolved-dot"></span>Resolved</span>
+          </div>
+        </div>
+        <div id="fullMap" class="full-map-container"></div>
+      </section>
+
+      <!-- REPORT FORM VIEW -->
+      <section class="view" id="view-report">
+        <div class="report-form-wrap">
+          <div class="report-form-hero">
+            <div class="report-hero-icon">
+              <i data-lucide="camera" size="32"></i>
+            </div>
+            <h2>File a New Report</h2>
+            <p>Your report will be verified, geotagged, and routed to the appropriate LGU department.</p>
+          </div>
+
+          <form class="report-form" id="reportForm" novalidate>
+            <!-- Category -->
+            <div class="form-section">
+              <div class="form-section-title">Issue Category</div>
+              <div class="category-selector" id="categorySelector">
+                <button type="button" class="cat-btn active" data-cat="Road Damage">
+                  <i data-lucide="construction" size="18"></i> Road Damage
+                </button>
+                <button type="button" class="cat-btn" data-cat="Flooding">
+                  <i data-lucide="droplets" size="18"></i> Flooding
+                </button>
+                <button type="button" class="cat-btn" data-cat="Illegal Dumping">
+                  <i data-lucide="trash-2" size="18"></i> Illegal Dumping
+                </button>
+                <button type="button" class="cat-btn" data-cat="Street Light Out">
+                  <i data-lucide="lamp" size="18"></i> Street Light Out
+                </button>
+                <button type="button" class="cat-btn" data-cat="Tree Hazard">
+                  <i data-lucide="tree-pine" size="18"></i> Tree Hazard
+                </button>
+                <button type="button" class="cat-btn" data-cat="Other">
+                  <i data-lucide="more-horizontal" size="18"></i> Other
+                </button>
+              </div>
+            </div>
+
+            <!-- Severity -->
+            <div class="form-section">
+              <div class="form-section-title">Severity Level</div>
+              <div class="severity-selector" id="severitySelector">
+                <label class="sev-option">
+                  <input type="radio" name="severity" value="low" id="sev-low" />
+                  <div class="sev-label low">Low</div>
+                </label>
+                <label class="sev-option">
+                  <input type="radio" name="severity" value="medium" id="sev-medium" checked />
+                  <div class="sev-label medium">Medium</div>
+                </label>
+                <label class="sev-option">
+                  <input type="radio" name="severity" value="high" id="sev-high" />
+                  <div class="sev-label high">High</div>
+                </label>
+                <label class="sev-option">
+                  <input type="radio" name="severity" value="critical" id="sev-critical" />
+                  <div class="sev-label critical">Critical</div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="form-section">
+              <div class="form-section-title">Description</div>
+              <textarea class="form-textarea" id="reportDesc" placeholder="Describe the issue in detail..." rows="4" required></textarea>
+            </div>
+
+            <!-- Photo Upload -->
+            <div class="form-section">
+              <div class="form-section-title">Photo Evidence</div>
+              <div class="photo-upload-zone" id="photoUploadZone">
+                <input type="file" id="photoInput" accept="image/*" hidden />
+                <div class="upload-placeholder" id="uploadPlaceholder">
+                  <i data-lucide="image-plus" size="36"></i>
+                  <p>Drag & drop or <span class="upload-link">browse</span></p>
+                  <small>EXIF data will be extracted for verification</small>
+                </div>
+                <div class="upload-preview" id="uploadPreview" style="display:none;">
+                  <img id="previewImg" src="" alt="Preview" />
+                  <div class="exif-badge" id="exifBadge">
+                    <i data-lucide="shield-check" size="14"></i>
+                    <span>EXIF Verified</span>
+                  </div>
+                  <button type="button" class="remove-photo" id="removePhoto">
+                    <i data-lucide="x" size="14"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Geolocation -->
+            <div class="form-section">
+              <div class="form-section-title">Location</div>
+              <div class="geo-panel" id="geoPanel">
+                <div class="geo-status" id="geoStatus">
+                  <div class="geo-icon pending-geo">
+                    <i data-lucide="locate" size="20"></i>
+                  </div>
+                  <div class="geo-info">
+                    <div class="geo-label">Location not detected</div>
+                    <div class="geo-coords" id="geoCoords">—</div>
+                  </div>
+                  <button type="button" class="geo-btn" id="geoBtn">
+                    <i data-lucide="navigation" size="15"></i> Detect
+                  </button>
+                </div>
+                <div class="geo-verify-row" id="geoVerifyRow" style="display:none;">
+                  <div class="verify-chip success">
+                    <i data-lucide="check" size="12"></i> GPS Verified
+                  </div>
+                  <div class="verify-chip success">
+                    <i data-lucide="check" size="12"></i> EXIF Match
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reporter Name -->
+            <div class="form-section">
+              <div class="form-section-title">Reporter Name <span class="optional">(optional)</span></div>
+              <input type="text" class="form-input" id="reporterName" placeholder="Your name or anonymous" />
+            </div>
+
+            <!-- Submit -->
+            <div class="form-actions">
+              <button type="submit" class="submit-btn" id="submitBtn">
+                <i data-lucide="send" size="18"></i>
+                <span>Submit Report</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- REPORTS LIST VIEW -->
+      <section class="view" id="view-reports-list">
+        <div class="list-controls">
+          <div class="filter-row">
+            <select class="filter-select" id="listFilterStatus">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="in-progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            <select class="filter-select" id="listFilterCat">
+              <option value="all">All Categories</option>
+              <option value="Road Damage">Road Damage</option>
+              <option value="Flooding">Flooding</option>
+              <option value="Illegal Dumping">Illegal Dumping</option>
+              <option value="Street Light Out">Street Light Out</option>
+              <option value="Tree Hazard">Tree Hazard</option>
+              <option value="Other">Other</option>
+            </select>
+            <select class="filter-select" id="listFilterSeverity">
+              <option value="all">All Severities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+        <div class="reports-grid" id="reportsGrid"></div>
+      </section>
+
+      <!-- ENGINEER VIEW -->
+      <section class="view" id="view-engineer">
+        <div class="engineer-header">
+          <div class="engineer-badge">
+            <i data-lucide="hard-hat" size="20"></i>
+            <span>LGU Engineer Dashboard</span>
+          </div>
+          <p class="engineer-desc">Manage, triage, and update the status of citizen-reported issues.</p>
+        </div>
+        <div class="engineer-grid" id="engineerGrid"></div>
+      </section>
+
+      <!-- ANALYTICS VIEW -->
+      <section class="view" id="view-analytics">
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i data-lucide="activity" size="16"></i> Report Activity (Last 7 Days)</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="activityChart" height="200"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title"><i data-lucide="pie-chart" size="16"></i> Status Distribution</span>
+            </div>
+            <div class="chart-wrap donut-wrap">
+              <canvas id="donutChart" height="220"></canvas>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+          <div class="card analytics-full">
+            <div class="card-header">
+              <span class="card-title"><i data-lucide="map-pin" size="16"></i> Top Reported Locations</span>
+            </div>
+            <div class="location-list" id="locationList"></div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /view-container -->
+  </main>
+
+  <!-- ===== REPORT DETAIL MODAL ===== -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal-box" id="reportModalBox">
+      <button class="modal-close" id="modalClose"><i data-lucide="x" size="20"></i></button>
+      <div class="modal-content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- ===== SUCCESS TOAST ===== -->
+  <!-- Login Modal -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-box">
+      <h2>CitizenWatch Login</h2>
+      <div class="login-options">
+        <button class="login-btn" id="loginUserBtn">Login as User</button>
+        <button class="login-btn" id="showAdminBtn">Login as Admin</button>
+        <div id="adminLoginSection" style="display:none; margin-top:0.5rem;">
+          <input type="password" id="adminPassword" placeholder="Admin password" class="form-input"/>
+          <button class="login-btn" id="loginAdminBtn">Enter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast-container" id="toastContainer"></div>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- App JS -->
+  <script src="js/app.js"></script>
+</body>
+</html>
